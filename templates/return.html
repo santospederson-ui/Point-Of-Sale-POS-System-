@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="container mt-4">
+
+    <h3><i class="fa fa-rotate-left"></i> Return Items</h3>
+
+    <!-- SEARCH -->
+    <input type="text"
+           id="search"
+           class="form-control"
+           placeholder="Search item..."
+           onkeyup="searchItems()">
+
+    <div id="results" class="mt-3"></div>
+
+    <hr>
+
+    <!-- CART -->
+    <h4>Return Cart</h4>
+
+    {% if session.return_cart and session.return_cart|length > 0 %}
+
+    <table class="table table-bordered table-striped">
+
+        <thead class="table-dark">
+            <tr>
+                <th>#</th>
+                <th>Description</th>
+                <th>Qty</th>
+                <th>Reason</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+        {% for item in session.return_cart %}
+
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td>{{ item.description }}</td>
+                <td>{{ item.quantity }}</td>
+                <td>{{ item.reason }}</td>
+
+                <td>
+                    <button class="btn btn-danger btn-sm"
+                            onclick="removeItem({{ item.item_id }})">
+                        <i class="fa fa-trash"></i> Remove
+                    </button>
+                </td>
+            </tr>
+
+        {% endfor %}
+
+        </tbody>
+
+    </table>
+
+    {% else %}
+
+        <div class="alert alert-info">
+            No items in return cart.
+        </div>
+
+    {% endif %}
+
+    <hr>
+
+    <!-- CHECKOUT -->
+    <form action="/save_return" method="POST">
+
+        <div class="mb-3">
+            <label><strong>Project</strong></label>
+            <input type="text" name="project" class="form-control" placeholder="Enter project name" required>
+        </div>
+
+        <div class="mb-3">
+            <label><strong>Remark</strong></label>
+            <textarea name="remark" class="form-control" rows="3" placeholder="Optional remark"></textarea>
+        </div>
+
+        <button class="btn btn-danger w-100">
+            <i class="fa fa-check-circle"></i> Save Return
+        </button>
+
+    </form>
+
+</div>
+
+<script>
+
+// SEARCH ITEMS
+function searchItems() {
+
+    let q = document.getElementById("search").value;
+
+    fetch("/search_items?q=" + q)
+    .then(res => res.json())
+    .then(data => {
+
+        let html = "";
+
+        data.forEach(item => {
+
+            if (item.quantity <= 0) return;
+
+            let safeDesc = encodeURIComponent(item.description);
+
+            html += `
+                <div class="border rounded p-3 mb-2">
+
+                    <b>${item.description}</b>
+
+                    <br>
+
+                    <small>Stock: ${item.quantity}</small>
+
+                    <div class="mt-2">
+
+                        <input type="number"
+                               id="qty-${item.id}"
+                               value="1"
+                               min="1"
+                               style="width:90px;">
+
+                        <input type="text"
+                               id="reason-${item.id}"
+                               placeholder="Reason"
+                               style="width:200px;">
+
+                        <button class="btn btn-primary btn-sm"
+                            onclick="addToReturn(
+                                ${item.id},
+                                decodeURIComponent('${safeDesc}'),
+                                document.getElementById('qty-${item.id}').value,
+                                document.getElementById('reason-${item.id}').value
+                            )">
+
+                            Add
+
+                        </button>
+
+                    </div>
+
+                </div>
+            `;
+        });
+
+        document.getElementById("results").innerHTML = html;
+
+    });
+}
+
+
+// ADD TO RETURN CART
+function addToReturn(id, desc, qty, reason) {
+
+    qty = Number(qty);
+
+    if (qty <= 0) {
+        alert("Quantity must be greater than 0");
+        return;
+    }
+
+    if (!reason) {
+        reason = "Not specified";
+    }
+
+    fetch("/add_to_return_cart", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            item_id: id,
+            description: desc,
+            quantity: qty,
+            reason: reason
+        })
+    })
+    .then(res => res.json())
+    .then(() => location.reload());
+}
+
+
+// REMOVE FROM CART
+function removeItem(id) {
+
+    fetch("/remove_return_cart_item", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            item_id: id
+        })
+    })
+    .then(res => res.json())
+    .then(() => location.reload());
+}
+
+</script>
+
+{% endblock %}

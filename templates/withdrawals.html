@@ -1,0 +1,94 @@
+
+<!-- WITHDRAWAL HISTORY PAGE -->
+
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="container mt-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+
+        <h3>📦 Withdrawal History</h3>
+
+        <a href="/withdraw" class="btn btn-success">
+            + New Withdrawal
+        </a>
+
+    </div>
+
+    <table class="table table-striped table-hover table-bordered">
+
+        <thead class="table-dark">
+            <tr>
+                <th>#</th>
+                <th>Invoice</th>
+                <th>Project</th>
+                <th>By</th>
+                <th>Date</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+        {% for w in withdrawals %}
+
+            <tr>
+
+                <td>{{ loop.index }}</td>
+
+                <td><strong>{{ w.invoice }}</strong></td>
+
+                <td>{{ w.project }}</td>
+
+                <td>{{ w.withdrawn_by }}</td>
+
+                <td>{{ w.created_at }}</td>
+
+                <td>
+                    <a href="/print_invoice/{{ w.invoice }}"
+                       class="btn btn-primary btn-sm">
+                        View / Print
+                    </a>
+                </td>
+
+            </tr>
+
+        {% endfor %}
+
+        </tbody>
+
+    </table>
+
+    <!-- PAGINATION -->
+<div class="d-flex justify-content-between align-items-center mt-3">
+
+    <div>
+        Page {{ page }} of {{ total_pages }}
+    </div>
+
+    <div>
+
+        {% if page > 1 %}
+        <a href="/withdrawals?page={{ page - 1 }}" class="btn btn-outline-primary btn-sm">
+            Prev
+        </a>
+        {% endif %}
+
+        {% if page < total_pages %}
+        <a href="/withdrawals?page={{ page + 1 }}" class="btn btn-outline-primary btn-sm">
+            Next
+        </a>
+        {% endif %}
+
+    </div>
+
+</div>
+
+
+
+</div>
+
+{% endblock %}
